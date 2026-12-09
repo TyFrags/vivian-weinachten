@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Winterzauber — Dein Weihnachts-Player</title>
+    <!-- Elegante Google Fonts: Cormorant Garamond (Serif) & Montserrat (Sans-Serif) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        /* Design-Variablen im Mädchen-Weihnachtsstil (Roségold, Champagner, Pastell-Rosa, Schneeweiß) */
+        :root {
+            --bg-snow: #ffffff;
+            --bg-blush: #fff0f5;
+            --bg-petal: #ffe4ec;
+            --rose-gold: #e8a5b5;
+            --rose-gold-dark: #c97b8e;
+            --champagne: #f3e5ab;
+            --gold: #d4af37;
+            --berry: #6d3b47;
+            --berry-soft: #9c6371;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        /* Zauberhafter Pastell-Rosé & Schneeweiß Verlauf */
+        body {
+            background: radial-gradient(circle at 50% 35%, var(--bg-snow) 0%, var(--bg-blush) 52%, var(--bg-petal) 100%);
+            color: var(--berry);
+            font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body::selection {
+            background: rgba(232, 165, 181, 0.3);
+        }
+
+        /* Sanfter Champagner-Gold Schimmer im Hintergrund */
+        .festive-glow {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.6;
+            background: radial-gradient(circle at 50% 50%, rgba(212, 175, 55, 0.14) 0%, rgba(232, 165, 181, 0.12) 38%, rgba(255, 240, 245, 0) 70%);
+            transition: opacity 1.2s ease, transform 1.2s ease;
+        }
+
+        .festive-glow.active {
+            opacity: 1;
+            transform: scale(1.18);
+        }
+
+        /* Hintergrund-Canvas für Schneeflocken & Glitzersterne */
+        #snowCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Obere Leiste */
+        .top-bar {
+            width: 100%;
+            max-width: 42rem;
+            padding: 1.75rem 1.5rem 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        @media (min-width: 640px) {
+            .top-bar {
+                justify-content: flex-start;
+            }
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.625rem;
+            background: rgba(255, 255, 255, 0.68);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 0.375rem 0.9rem;
+            border-radius: 9999px;
+            border: 1px solid rgba(212, 175, 55, 0.25);
+            box-shadow: 0 2px 10px rgba(201, 123, 142, 0.08);
+        }
+
+        .status-dot {
+            width: 0.5rem;
+            height: 0.5rem;
+            border-radius: 9999px;
+            background-color: var(--rose-gold);
+            transition: all 0.5s ease;
+        }
+
+        .status-dot.playing {
+            background-color: var(--gold);
+            box-shadow: 0 0 10px rgba(212, 175, 55, 0.9);
+        }
+
+        .status-label {
+            font-size: 0.6875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.22em;
+            color: #8b99ab;
+            font-weight: 600;
+            transition: color 0.55s ease, text-shadow 0.55s ease, transform 0.35s ease;
+        }
+
+        .status-dot {
+            width: 0.5rem;
+            height: 0.5rem;
+            border-radius: 9999px;
+            background-color: #a6b7ca;
+            box-shadow: 0 0 8px rgba(166, 183, 202, 0.65);
+            transition: all 0.55s ease;
+        }
+
+        .status-dot.playing {
+            background-color: var(--gold);
+            box-shadow: 0 0 11px rgba(212, 175, 55, 0.95);
+        }
+
+        .status-label.warm {
+            color: #b8861b;
+            text-shadow: 0 0 12px rgba(212, 175, 55, 0.45);
+        }
+
+        /* Zentraler Bereich */
+        .stage {
+            position: relative;
+            z-index: 10;
+            flex: 1;
+            width: 100%;
+            padding: 0 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .visualizer-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 18rem;
+            height: 18rem;
+        }
+
+        @media (min-width: 640px) {
+            .visualizer-wrap {
+                width: 20rem;
+                height: 20rem;
+            }
+        }
+
+        #visualizerCanvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        /* Roségold & Champagner Play/Pause Button */
+        .christmas-btn {
+            position: relative;
+            z-index: 20;
+            width: 7rem;
+            height: 7rem;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--berry);
+            background: linear-gradient(145deg, #fff8fa 0%, #fce1e9 55%, #f5cbd7 100%);
+            border: 2px solid rgba(212, 175, 55, 0.55);
+            box-shadow: 0 18px 45px -10px rgba(201, 123, 142, 0.38),
+                        0 0 25px rgba(243, 229, 171, 0.45),
+                        inset 0 2px 4px rgba(255, 255, 255, 0.95);
+            cursor: pointer;
+            outline: none;
+            transition: all 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @media (min-width: 640px) {
+            .christmas-btn {
+                width: 8rem;
+                height: 8rem;
+            }
+        }
+
+        .christmas-btn:hover {
+            border-color: rgba(212, 175, 55, 0.85);
+            box-shadow: 0 24px 55px -10px rgba(201, 123, 142, 0.48),
+                        0 0 35px rgba(212, 175, 55, 0.38),
+                        inset 0 2px 6px rgba(255, 255, 255, 1);
+            transform: scale(1.04);
+        }
+
+        .christmas-btn:active {
+            transform: scale(0.97);
+        }
+
+        .bow-svg {
+            position: absolute;
+            top: -0.875rem;
+            width: 2.75rem;
+            height: 1.75rem;
+            color: var(--gold);
+            filter: drop-shadow(0 1px 2px rgba(109, 59, 71, 0.12));
+            pointer-events: none;
+            transition: transform 0.5s ease;
+        }
+
+        .christmas-btn:hover .bow-svg {
+            transform: scale(1.05);
+        }
+
+        .pulse-ring {
+            position: absolute;
+            inset: 0.375rem;
+            border-radius: 9999px;
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            pointer-events: none;
+            transition: all 0.7s ease;
+        }
+
+        .star-accent {
+            position: absolute;
+            bottom: 0.625rem;
+            right: 0.875rem;
+            width: 0.875rem;
+            height: 0.875rem;
+            color: rgba(212, 175, 55, 0.8);
+            pointer-events: none;
+        }
+
+        .media-icon {
+            width: 2.5rem;
+            height: 2.5rem;
+            color: var(--rose-gold-dark);
+            transition: transform 0.3s ease;
+        }
+
+        @media (min-width: 640px) {
+            .media-icon {
+                width: 2.75rem;
+                height: 2.75rem;
+            }
+        }
+
+        .play-icon-shift {
+            transform: translateX(2px);
+        }
+
+        .christmas-btn:hover .media-icon {
+            transform: scale(1.05);
+        }
+
+        .christmas-btn:hover .play-icon-shift {
+            transform: translateX(2px) scale(1.05);
+        }
+
+        .is-hidden {
+            display: none;
+        }
+
+        @keyframes shimmerSlow {
+            0%, 100% { opacity: 0.45; transform: scale(0.97); }
+            50% { opacity: 0.95; transform: scale(1.04); }
+        }
+
+        .animate-shimmer {
+            animation: shimmerSlow 3.6s ease-in-out infinite;
+        }
+
+        .track-heading-wrap {
+            margin-top: 1.5rem;
+            text-align: center;
+            max-width: 28rem;
+            padding: 0 1rem;
+        }
+
+        .track-title {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: 1.5rem;
+            line-height: 1.25;
+            font-weight: 600;
+            color: var(--berry);
+            letter-spacing: 0.025em;
+        }
+
+        @media (min-width: 640px) {
+            .track-title {
+                font-size: 1.875rem;
+            }
+        }
+
+        /* Elegante Pill-Buttons zum Wechseln zwischen Original & Akustik */
+        .version-switcher {
+            margin-top: 1.125rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            padding: 0.3rem;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(212, 175, 55, 0.32);
+            box-shadow: 0 6px 20px -6px rgba(201, 123, 142, 0.22);
+        }
+
+        .version-btn {
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--berry-soft);
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 500;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            padding: 0.5rem 1.15rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+            outline: none;
+        }
+
+        .version-btn:hover {
+            color: var(--berry);
+            background: rgba(255, 240, 245, 0.7);
+        }
+
+        .version-btn.active {
+            color: var(--berry);
+            font-weight: 600;
+            background: linear-gradient(135deg, #fff8fa 0%, #fce1e9 55%, #f3e5ab 100%);
+            border-color: rgba(212, 175, 55, 0.55);
+            box-shadow: 0 4px 12px rgba(201, 123, 142, 0.25),
+                        inset 0 1px 2px rgba(255, 255, 255, 0.9);
+        }
+
+        /* Untere Leiste */
+        .bottom-bar {
+            width: 100%;
+            max-width: 28rem;
+            padding: 0 1.5rem 2rem;
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            gap: 0.875rem;
+        }
+
+        .progress-row {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .progress-row.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .time-label {
+            font-size: 0.6875rem;
+            font-weight: 500;
+            color: var(--berry-soft);
+            width: 2.25rem;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .time-label-right {
+            text-align: right;
+        }
+
+        .slider-track-wrap {
+            position: relative;
+            flex: 1;
+            display: flex;
+            align-items: center;
+        }
+
+        .slider-fill {
+            position: absolute;
+            left: 0;
+            height: 3.5px;
+            background: linear-gradient(90deg, var(--rose-gold) 0%, var(--gold) 100%);
+            border-radius: 9999px;
+            pointer-events: none;
+        }
+
+        /* Edle Range-Slider in Roségold & Champagner */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            background: transparent;
+            cursor: pointer;
+            position: relative;
+            z-index: 2;
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 3.5px;
+            border-radius: 999px;
+            background: rgba(201, 123, 142, 0.18);
+        }
+
+        input[type="range"]::-moz-range-track {
+            height: 3.5px;
+            border-radius: 999px;
+            background: rgba(201, 123, 142, 0.18);
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--champagne) 0%, var(--gold) 100%);
+            border: 1.5px solid var(--bg-snow);
+            box-shadow: 0 2px 6px rgba(201, 123, 142, 0.4);
+            margin-top: -4.25px;
+            opacity: 0.85;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--champagne) 0%, var(--gold) 100%);
+            border: 1.5px solid var(--bg-snow);
+            box-shadow: 0 2px 6px rgba(201, 123, 142, 0.4);
+            opacity: 0.85;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .slider-group:hover input[type="range"]::-webkit-slider-thumb,
+        input[type="range"]:focus::-webkit-slider-thumb {
+            opacity: 1;
+            transform: scale(1.25);
+        }
+
+        .slider-group:hover input[type="range"]::-moz-range-thumb,
+        input[type="range"]:focus::-moz-range-thumb {
+            opacity: 1;
+            transform: scale(1.25);
+        }
+
+        /* Dezente Lautstärkeregelung */
+        .volume-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding-top: 0.25rem;
+        }
+
+        .volume-box {
+            display: flex;
+            align-items: center;
+            gap: 0.625rem;
+            width: 9rem;
+        }
+
+        .mute-btn {
+            background: none;
+            border: none;
+            color: var(--rose-gold-dark);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.2rem;
+            transition: color 0.2s ease;
+        }
+
+        .mute-btn:hover {
+            color: var(--berry);
+        }
+
+        .vol-icon {
+            width: 1rem;
+            height: 1rem;
+        }
+
+        .vol-icon-muted {
+            color: #e16b8c;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Hintergrund-Canvas für fallende Schneeflocken & funkelnde Glitzersterne -->
+    <canvas id="snowCanvas"></canvas>
+
+    <!-- Subtiler Champagner-Glow -->
+    <div id="festiveGlow" class="festive-glow"></div>
+
+    <!-- Obere Leiste: Dynamischer Kalt / Warm Status -->
+    <header class="top-bar">
+        <div class="status-badge">
+            <span id="statusDot" class="status-dot"></span>
+            <span id="statusLabel" class="status-label">Kalt</span>
+        </div>
+    </header>
+
+    <!-- Zentraler Bereich: Kreisförmiger Visualizer + Roségold Play/Pause Button -->
+    <main class="stage">
+        <div class="visualizer-wrap">
+            <!-- Kreisförmiger Audio-Visualizer (Rosé & Gold) -->
+            <canvas id="visualizerCanvas"></canvas>
+
+            <!-- Zentraler, edler Play/Pause Button -->
+            <button id="mainPlayBtn" type="button" aria-label="Musik abspielen oder pausieren" class="christmas-btn">
+                <!-- Minimalistisches, zartes Gold-Schleifchen oben am Button -->
+                <svg class="bow-svg" viewBox="0 0 64 40" fill="none" aria-hidden="true">
+                    <path d="M32 20C24 10 10 8 10 18C10 26 23 24 32 20Z" fill="#f3e5ab" stroke="#d4af37" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M32 20C40 10 54 8 54 18C54 26 41 24 32 20Z" fill="#f3e5ab" stroke="#d4af37" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M29 22L22 35M35 22L42 35" stroke="#d4af37" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="32" cy="20" r="3.5" fill="#fff0f5" stroke="#d4af37" stroke-width="2"/>
+                </svg>
+
+                <!-- Feiner innerer Schimmer-Ring -->
+                <span id="pulseRing" class="pulse-ring"></span>
+
+                <!-- Kleiner funkelnder Stern-Akzent unten rechts am Button -->
+                <svg class="star-accent" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z"/>
+                </svg>
+
+                <!-- Play Icon -->
+                <svg id="playIcon" class="media-icon play-icon-shift" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M8 5.14v14l11-7-11-7z"/>
+                </svg>
+
+                <!-- Pause Icon -->
+                <svg id="pauseIcon" class="media-icon is-hidden" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Minimalistischer Titel -->
+        <div class="track-heading-wrap">
+            <h1 id="trackTitle" class="track-title">Dein Weihnachtsmoment</h1>
+        </div>
+
+        <!-- Zwei Buttons zum Wechseln zwischen Original und Akustik -->
+        <div class="version-switcher" role="group" aria-label="Musikversion wählen">
+            <button id="btnOriginal" type="button" class="version-btn active" aria-pressed="true">Original</button>
+            <button id="btnAkustik" type="button" class="version-btn" aria-pressed="false">Akustik</button>
+        </div>
+    </main>
+
+    <!-- Untere Leiste: Fortschrittsbalken in Roségold & Lautstärkeregler -->
+    <footer class="bottom-bar">
+        <!-- Fortschrittsbalken (erscheint, sobald musik.mp3 geladen ist) -->
+        <div id="progressContainer" class="slider-group progress-row">
+            <span id="currentTimeLabel" class="time-label time-label-right">0:00</span>
+            <div class="slider-track-wrap">
+                <input type="range" id="progressBar" min="0" max="100" value="0" step="0.1" aria-label="Wiedergabeposition">
+                <div id="progressFill" class="slider-fill" style="width: 0%;"></div>
+            </div>
+            <span id="durationLabel" class="time-label">0:00</span>
+        </div>
+
+        <!-- Dezente Lautstärkeregelung -->
+        <div class="volume-row">
+            <div class="slider-group volume-box">
+                <button id="muteBtn" type="button" aria-label="Stummschalten" class="mute-btn">
+                    <svg id="volHighIcon" class="vol-icon" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                    </svg>
+                    <svg id="volMuteIcon" class="vol-icon vol-icon-muted is-hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                    </svg>
+                </button>
+                <div class="slider-track-wrap">
+                    <input type="range" id="volumeSlider" min="0" max="100" value="80" step="1" aria-label="Lautstärke">
+                    <div id="volumeFill" class="slider-fill" style="width: 80%;"></div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- HTML5 Audio Element für die relativen MP3-Dateien im selben Ordner -->
+    <audio id="audioPlayer" src="orginal_musik.mp3" loop preload="metadata"></audio>
+
+    <script>
+        /**
+         * Relative MP3-Dateien im selben Ordner (funktioniert lokal und auf GitHub Pages)
+         */
+        const TRACKS = {
+            original: {
+                file: 'orginal_musik.mp3',
+                title: 'Dein Weihnachtsmoment',
+                notes: [392.00, 440.00, 392.00, 329.63, 523.25, 493.88, 440.00, 392.00]
+            },
+            akustik: {
+                file: 'akustik_musik.mp3',
+                title: 'Dein Weihnachtsmoment · Akustik',
+                notes: [329.63, 392.00, 440.00, 493.88, 440.00, 392.00, 329.63, 293.66]
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const mainPlayBtn = document.getElementById('mainPlayBtn');
+            const playIcon = document.getElementById('playIcon');
+            const pauseIcon = document.getElementById('pauseIcon');
+            const pulseRing = document.getElementById('pulseRing');
+            const festiveGlow = document.getElementById('festiveGlow');
+            const statusDot = document.getElementById('statusDot');
+            const statusLabel = document.getElementById('statusLabel');
+            const trackTitle = document.getElementById('trackTitle');
+
+            const btnOriginal = document.getElementById('btnOriginal');
+            const btnAkustik = document.getElementById('btnAkustik');
+
+            const progressContainer = document.getElementById('progressContainer');
+            const progressBar = document.getElementById('progressBar');
+            const progressFill = document.getElementById('progressFill');
+            const currentTimeLabel = document.getElementById('currentTimeLabel');
+            const durationLabel = document.getElementById('durationLabel');
+
+            const volumeSlider = document.getElementById('volumeSlider');
+            const volumeFill = document.getElementById('volumeFill');
+            const muteBtn = document.getElementById('muteBtn');
+            const volHighIcon = document.getElementById('volHighIcon');
+            const volMuteIcon = document.getElementById('volMuteIcon');
+
+            const audioPlayer = document.getElementById('audioPlayer');
+            let currentTrackKey = 'original';
+            audioPlayer.src = TRACKS[currentTrackKey].file;
+
+            const visualizerCanvas = document.getElementById('visualizerCanvas');
+            const vCtx = visualizerCanvas.getContext('2d');
+
+            const snowCanvas = document.getElementById('snowCanvas');
+            const sCtx = snowCanvas.getContext('2d');
+
+            // Protokoll prüfen: http: oder https: (z. B. GitHub Pages / localhost) vs. file:
+            const protocol = window.location.protocol;
+            const isHttpOrHttps = protocol === 'http:' || protocol === 'https:';
+
+            let isPlaying = false;
+            let mp3LoadFailed = false;
+            let usingFallbackTone = false;
+            let currentVolume = 0.80;
+            let isMuted = false;
+
+            // Web Audio API wird nur bei http:/https: an HTMLAudioElement gehängt (verhindert file:// CORS-Nullen)
+            let audioCtx = null;
+            let analyser = null;
+            let fallbackGain = null;
+            let mediaSourceConnected = false;
+            let freqData = null;
+
+            let toneTimer = null;
+            let noteIdx = 0;
+
+            function getEffectiveVolume() {
+                return isMuted ? 0 : currentVolume;
+            }
+
+            /**
+             * Initialisiert Web Audio nur für http:/https: (MediaElementAudioSourceNode)
+             * oder für den sanften Fallback-Ton bei fehlender musik.mp3.
+             */
+            function ensureWebAudioContext(connectHtmlAudioElement) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return;
+
+                if (!audioCtx) {
+                    audioCtx = new AudioContextClass();
+                    analyser = audioCtx.createAnalyser();
+                    analyser.fftSize = 256;
+                    analyser.smoothingTimeConstant = 0.84;
+                    freqData = new Uint8Array(analyser.frequencyBinCount);
+
+                    fallbackGain = audioCtx.createGain();
+                    fallbackGain.gain.value = getEffectiveVolume();
+                    fallbackGain.connect(analyser);
+                    analyser.connect(audioCtx.destination);
+                }
+
+                // MediaElementAudioSourceNode NUR bei http: oder https: verwenden
+                if (connectHtmlAudioElement && isHttpOrHttps && !mediaSourceConnected && !mp3LoadFailed) {
+                    try {
+                        const sourceNode = audioCtx.createMediaElementSource(audioPlayer);
+                        sourceNode.connect(analyser);
+                        mediaSourceConnected = true;
+                    } catch (e) {
+                        // Falls bereits verbunden oder vom Browser blockiert, spielt HTMLAudioElement direkt weiter
+                    }
+                }
+            }
+
+            function triggerGentleNote() {
+                if (!audioCtx || !fallbackGain || !usingFallbackTone || !isPlaying) return;
+                const now = audioCtx.currentTime;
+                const currentNotes = TRACKS[currentTrackKey].notes;
+                const freq = currentNotes[noteIdx % currentNotes.length];
+                noteIdx += 1;
+
+                const osc = audioCtx.createOscillator();
+                const env = audioCtx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now);
+
+                env.gain.setValueAtTime(0.0001, now);
+                env.gain.linearRampToValueAtTime(0.16, now + 0.04);
+                env.gain.exponentialRampToValueAtTime(0.0006, now + 2.1);
+
+                osc.connect(env);
+                env.connect(fallbackGain);
+
+                osc.start(now);
+                osc.stop(now + 2.2);
+            }
+
+            function startFallbackTone() {
+                usingFallbackTone = true;
+                ensureWebAudioContext(false);
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                if (fallbackGain) {
+                    fallbackGain.gain.setTargetAtTime(getEffectiveVolume(), audioCtx ? audioCtx.currentTime : 0, 0.05);
+                }
+                stopFallbackToneTimer();
+                triggerGentleNote();
+                toneTimer = setInterval(triggerGentleNote, 720);
+            }
+
+            function stopFallbackToneTimer() {
+                if (toneTimer) {
+                    clearInterval(toneTimer);
+                    toneTimer = null;
+                }
+            }
+
+            function stopFallbackTone() {
+                usingFallbackTone = false;
+                stopFallbackToneTimer();
+            }
+
+            function setVisualPlayingState(playing) {
+                isPlaying = playing;
+                if (playing) {
+                    playIcon.classList.add('is-hidden');
+                    pauseIcon.classList.remove('is-hidden');
+                    festiveGlow.classList.add('active');
+                    pulseRing.classList.add('animate-shimmer');
+                    statusDot.classList.add('playing');
+                    statusLabel.textContent = 'Warm';
+                    statusLabel.classList.add('warm');
+                } else {
+                    playIcon.classList.remove('is-hidden');
+                    pauseIcon.classList.add('is-hidden');
+                    festiveGlow.classList.remove('active');
+                    pulseRing.classList.remove('animate-shimmer');
+                    statusDot.classList.remove('playing');
+                    statusLabel.textContent = 'Kalt';
+                    statusLabel.classList.remove('warm');
+                }
+            }
+
+            /**
+             * Formatiert Sekunden als M:SS für die Zeitleiste.
+             */
+            function formatTime(seconds) {
+                if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+                const mins = Math.floor(seconds / 60);
+                const secs = Math.floor(seconds % 60);
+                return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+            }
+
+            /**
+             * Synchronisiert Lautstärke-Slider, Balkenfüllung und Stummschalt-Icon.
+             */
+            function applyVolumeState() {
+                const effective = getEffectiveVolume();
+                audioPlayer.volume = effective;
+
+                if (fallbackGain && audioCtx) {
+                    fallbackGain.gain.setTargetAtTime(effective, audioCtx.currentTime, 0.04);
+                }
+
+                const pct = Math.round(currentVolume * 100);
+                volumeSlider.value = String(pct);
+                volumeFill.style.width = `${isMuted ? 0 : pct}%`;
+
+                if (isMuted || currentVolume === 0) {
+                    volHighIcon.classList.add('is-hidden');
+                    volMuteIcon.classList.remove('is-hidden');
+                } else {
+                    volHighIcon.classList.remove('is-hidden');
+                    volMuteIcon.classList.add('is-hidden');
+                }
+            }
+
+            /**
+             * Startet oder pausiert die Wiedergabe der aktiven MP3-Datei
+             * (mit Fallback-Ton nur falls die Datei nicht geladen werden kann).
+             */
+            async function togglePlayPause() {
+                if (isPlaying) {
+                    audioPlayer.pause();
+                    stopFallbackTone();
+                    setVisualPlayingState(false);
+                    return;
+                }
+
+                stopFallbackTone();
+                audioPlayer.volume = getEffectiveVolume();
+
+                if (isHttpOrHttps && !mp3LoadFailed) {
+                    ensureWebAudioContext(true);
+                    if (audioCtx && audioCtx.state === 'suspended') {
+                        await audioCtx.resume();
+                    }
+                }
+
+                try {
+                    await audioPlayer.play();
+                    setVisualPlayingState(true);
+                } catch (err) {
+                    if (audioPlayer.error || mp3LoadFailed) {
+                        mp3LoadFailed = true;
+                        startFallbackTone();
+                        setVisualPlayingState(true);
+                    } else {
+                        setVisualPlayingState(false);
+                    }
+                }
+            }
+
+            // Audio-Events für Fortschrittsbalken, Dauer und Fehlerbehandlung
+            audioPlayer.addEventListener('loadedmetadata', () => {
+                if (Number.isFinite(audioPlayer.duration) && audioPlayer.duration > 0) {
+                    durationLabel.textContent = formatTime(audioPlayer.duration);
+                    progressContainer.classList.add('visible');
+                }
+            });
+
+            audioPlayer.addEventListener('timeupdate', () => {
+                if (Number.isFinite(audioPlayer.duration) && audioPlayer.duration > 0) {
+                    const pct = (audioPlayer.currentTime / audioPlayer.duration) * 100;
+                    progressBar.value = String(pct);
+                    progressFill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+                    currentTimeLabel.textContent = formatTime(audioPlayer.currentTime);
+                    progressContainer.classList.add('visible');
+                }
+            });
+
+            audioPlayer.addEventListener('error', () => {
+                mp3LoadFailed = true;
+                progressContainer.classList.remove('visible');
+                if (isPlaying && !usingFallbackTone) {
+                    startFallbackTone();
+                }
+            });
+
+            // Seek-Bar Steuerung
+            progressBar.addEventListener('input', () => {
+                if (Number.isFinite(audioPlayer.duration) && audioPlayer.duration > 0) {
+                    const pct = Number(progressBar.value);
+                    audioPlayer.currentTime = (pct / 100) * audioPlayer.duration;
+                    progressFill.style.width = `${pct}%`;
+                    currentTimeLabel.textContent = formatTime(audioPlayer.currentTime);
+                }
+            });
+
+            // Lautstärke- & Stummschalt-Steuerung
+            volumeSlider.addEventListener('input', () => {
+                const val = Number(volumeSlider.value) / 100;
+                currentVolume = val;
+                if (val > 0 && isMuted) {
+                    isMuted = false;
+                }
+                applyVolumeState();
+            });
+
+            muteBtn.addEventListener('click', () => {
+                if (isMuted) {
+                    isMuted = false;
+                    if (currentVolume === 0) {
+                        currentVolume = 0.8;
+                    }
+                } else {
+                    isMuted = true;
+                }
+                applyVolumeState();
+            });
+
+            applyVolumeState();
+
+            /**
+             * Stoppt die aktuelle Musik beim Wechsel zwischen 'original' (orginal_musik.mp3)
+             * und 'akustik' (akustik_musik.mp3), setzt alles auf 0:00 zurück und bleibt pausiert.
+             */
+            function switchTrack(trackKey) {
+                if (trackKey === currentTrackKey || !TRACKS[trackKey]) return;
+
+                currentTrackKey = trackKey;
+                const selected = TRACKS[trackKey];
+
+                // Laufende Wiedergabe sofort stoppen & UI auf Pause ('Kalt') setzen
+                audioPlayer.pause();
+                stopFallbackTone();
+                setVisualPlayingState(false);
+
+                // Button-Zustände & Titel aktualisieren
+                const isOriginal = trackKey === 'original';
+                btnOriginal.classList.toggle('active', isOriginal);
+                btnOriginal.setAttribute('aria-pressed', String(isOriginal));
+                btnAkustik.classList.toggle('active', !isOriginal);
+                btnAkustik.setAttribute('aria-pressed', String(!isOriginal));
+                trackTitle.textContent = selected.title;
+
+                // Fortschrittsanzeige & Position sauber auf 0:00 zurücksetzen
+                progressBar.value = 0;
+                progressFill.style.width = '0%';
+                currentTimeLabel.textContent = '0:00';
+                durationLabel.textContent = '0:00';
+                progressContainer.classList.remove('visible');
+
+                // Neue Audioquelle von Anfang an laden (bleibt pausiert)
+                mp3LoadFailed = false;
+                noteIdx = 0;
+                audioPlayer.src = selected.file;
+                audioPlayer.currentTime = 0;
+                audioPlayer.volume = getEffectiveVolume();
+                audioPlayer.load();
+            }
+
+            btnOriginal.addEventListener('click', () => switchTrack('original'));
+            btnAkustik.addEventListener('click', () => switchTrack('akustik'));
+
+            mainPlayBtn.addEventListener('click', togglePlayPause);
+
+            document.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' && document.activeElement.tagName !== 'BUTTON' && document.activeElement.tagName !== 'INPUT') {
+                    e.preventDefault();
+                    togglePlayPause();
+                }
+            });
+
+            // =========================================================================
+            // CANVAS 1: Kreisförmiger Audio-Visualizer in Roségold & Champagner-Gold
+            // =========================================================================
+            function resizeVisualizer() {
+                const dpr = window.devicePixelRatio || 1;
+                const rect = visualizerCanvas.getBoundingClientRect();
+                visualizerCanvas.width = rect.width * dpr;
+                visualizerCanvas.height = rect.height * dpr;
+                vCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            let rotation = 0;
+
+            function drawVisualizer() {
+                requestAnimationFrame(drawVisualizer);
+
+                const rect = visualizerCanvas.getBoundingClientRect();
+                const w = rect.width;
+                const h = rect.height;
+                const cx = w / 2;
+                const cy = h / 2;
+
+                vCtx.clearRect(0, 0, w, h);
+
+                const baseR = w < 300 ? 64 : 74;
+                const bars = 60;
+
+                let hasLiveFreq = false;
+                if (analyser && isPlaying && freqData && (isHttpOrHttps || usingFallbackTone)) {
+                    analyser.getByteFrequencyData(freqData);
+                    for (let i = 0; i < 20; i++) {
+                        if (freqData[i] > 0) {
+                            hasLiveFreq = true;
+                            break;
+                        }
+                    }
+                }
+
+                rotation += isPlaying ? 0.0045 : 0.0012;
+
+                vCtx.beginPath();
+                vCtx.arc(cx, cy, baseR + 10, 0, Math.PI * 2);
+                vCtx.strokeStyle = isPlaying ? 'rgba(212, 175, 55, 0.35)' : 'rgba(201, 123, 142, 0.18)';
+                vCtx.lineWidth = 1.2;
+                vCtx.stroke();
+
+                for (let i = 0; i < bars; i++) {
+                    const angle = (i / bars) * Math.PI * 2 + rotation;
+                    let intensity = 0;
+
+                    if (isPlaying) {
+                        if (hasLiveFreq) {
+                            const idx = Math.floor((i % (bars / 2)) * 1.4);
+                            intensity = (freqData[idx] || 0) / 255;
+                        } else {
+                            // Sanfte, fließende Animation während der Wiedergabe (z. B. bei file://)
+                            const t = Date.now() * 0.004;
+                            intensity = 0.28 + 0.24 * Math.sin(t + i * 0.38) * Math.cos(t * 0.72 - i * 0.18);
+                        }
+                    }
+
+                    const barLen = isPlaying
+                        ? 4 + intensity * 32
+                        : 3 + Math.sin(Date.now() * 0.002 + i * 0.35) * 2;
+
+                    const r1 = baseR + 14;
+                    const r2 = r1 + barLen;
+
+                    const x1 = cx + Math.cos(angle) * r1;
+                    const y1 = cy + Math.sin(angle) * r1;
+                    const x2 = cx + Math.cos(angle) * r2;
+                    const y2 = cy + Math.sin(angle) * r2;
+
+                    vCtx.beginPath();
+                    vCtx.moveTo(x1, y1);
+                    vCtx.lineTo(x2, y2);
+                    vCtx.lineCap = 'round';
+                    vCtx.lineWidth = 2.4;
+
+                    if (i % 3 === 0) {
+                        vCtx.strokeStyle = isPlaying
+                            ? `rgba(212, 175, 55, ${0.4 + intensity * 0.55})`
+                            : 'rgba(212, 175, 55, 0.28)';
+                    } else {
+                        vCtx.strokeStyle = isPlaying
+                            ? `rgba(201, 123, 142, ${0.35 + intensity * 0.6})`
+                            : 'rgba(232, 165, 181, 0.35)';
+                    }
+                    vCtx.stroke();
+                }
+            }
+
+            // =========================================================================
+            // CANVAS 2: Fallende Schneeflocken & funkelnde Glitzersterne
+            // =========================================================================
+            let flakes = [];
+            let sparkles = [];
+
+            function initSnowAndSparkles() {
+                const dpr = window.devicePixelRatio || 1;
+                snowCanvas.width = window.innerWidth * dpr;
+                snowCanvas.height = window.innerHeight * dpr;
+                sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+
+                flakes = Array.from({ length: 45 }, () => ({
+                    x: Math.random() * w,
+                    y: Math.random() * h,
+                    r: 1.8 + Math.random() * 3.4,
+                    speedY: 0.35 + Math.random() * 0.75,
+                    drift: Math.random() * Math.PI * 2,
+                    opacity: 0.45 + Math.random() * 0.5
+                }));
+
+                sparkles = Array.from({ length: 24 }, () => ({
+                    x: Math.random() * w,
+                    y: Math.random() * h,
+                    size: 2 + Math.random() * 3.5,
+                    phase: Math.random() * Math.PI * 2,
+                    speed: 0.02 + Math.random() * 0.03
+                }));
+            }
+
+            function drawSnowAndSparkles() {
+                requestAnimationFrame(drawSnowAndSparkles);
+
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+                sCtx.clearRect(0, 0, w, h);
+
+                flakes.forEach((f) => {
+                    f.y += isPlaying ? f.speedY * 1.35 : f.speedY;
+                    f.drift += 0.015;
+                    f.x += Math.sin(f.drift) * 0.45;
+
+                    if (f.y > h + 10) {
+                        f.y = -10;
+                        f.x = Math.random() * w;
+                    }
+
+                    sCtx.beginPath();
+                    sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    sCtx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+                    sCtx.shadowColor = 'rgba(232, 165, 181, 0.35)';
+                    sCtx.shadowBlur = 6;
+                    sCtx.fill();
+                });
+
+                sCtx.shadowBlur = 0;
+
+                sparkles.forEach((sp) => {
+                    sp.phase += sp.speed;
+                    const twinkle = 0.25 + 0.75 * Math.abs(Math.sin(sp.phase));
+                    const s = sp.size * (0.7 + 0.4 * twinkle);
+
+                    sCtx.save();
+                    sCtx.translate(sp.x, sp.y);
+                    sCtx.beginPath();
+                    sCtx.moveTo(0, -s);
+                    sCtx.quadraticCurveTo(0, 0, s, 0);
+                    sCtx.quadraticCurveTo(0, 0, 0, s);
+                    sCtx.quadraticCurveTo(0, 0, -s, 0);
+                    sCtx.quadraticCurveTo(0, 0, 0, -s);
+                    sCtx.fillStyle = `rgba(212, 175, 55, ${twinkle * 0.65})`;
+                    sCtx.fill();
+                    sCtx.restore();
+                });
+            }
+
+            window.addEventListener('resize', () => {
+                resizeVisualizer();
+                initSnowAndSparkles();
+            });
+
+            resizeVisualizer();
+            initSnowAndSparkles();
+            drawVisualizer();
+            drawSnowAndSparkles();
+            audioPlayer.load();
+        });
+    </script>
+</body>
+</html>
